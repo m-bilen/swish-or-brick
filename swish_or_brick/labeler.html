@@ -40,6 +40,7 @@ function show(data) {
     return;
   }
   shot = data;
+  video.muted = data.muted;
   info.textContent = `${data.total - data.left + 1} / ${data.total}`;
   const src = `/video/${data.video_file}`;
   if (video.getAttribute("src") !== src) {

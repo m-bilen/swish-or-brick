@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from swish_or_brick.labeler import add_label, create_app, read_labels, shots_to_label, undo_last,AFTER_RELEASE_S,read_label_rows
-
+from swish_or_brick.labeler import (AFTER_RELEASE_S, add_label, create_app, in_sample_order, read_label_rows,
+                                    read_labels, shots_to_label, undo_last)
 
 def make_releases():
     return pd.DataFrame({
@@ -50,3 +50,19 @@ def test_undo_keeps_earlier_rows(tmp_path):
     add_label(path, "a.mp4:20", "missed")
     undo_last(path)
     assert len(read_label_rows(path)) == 2
+
+def test_in_sample_order_follows_sample():
+    shots = shots_to_label(make_releases())
+    sample = pd.DataFrame({"shot_id": ["b.mp4:5", "a.mp4:10"]})
+    assert in_sample_order(shots, sample)["shot_id"].tolist() == ["b.mp4:5", "a.mp4:10"]
+
+
+def test_in_sample_order_rejects_unknown_shot():
+    shots = shots_to_label(make_releases())
+    with pytest.raises(ValueError):
+        in_sample_order(shots, pd.DataFrame({"shot_id": ["c.mp4:1"]}))
+
+
+def test_api_sends_muted_flag(tmp_path):
+    client = create_app(shots_to_label(make_releases()), tmp_path / "labels.csv", {}, muted=True).test_client()
+    assert client.get("/api/next").get_json()["muted"] is True

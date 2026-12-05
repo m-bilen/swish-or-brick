@@ -1,16 +1,25 @@
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 from flask import Flask, abort, jsonify, request, send_file
 
-from swish_or_brick.config import MAKE_MISS_PATH, RELEASES_PATH, VIDEO_DIR
+from swish_or_brick.config import (CHECK_A_PATH, CHECK_A_SAMPLE_PATH, CHECK_B_PATH, CHECK_B_SAMPLE_PATH,
+                                   MAKE_MISS_PATH, RELEASES_PATH, VIDEO_DIR)
 from swish_or_brick.video import find_video
 
 LABELS = {"made", "missed", "not_a_shot", "cant_tell", "conflict"}
 BEFORE_S = 1.0
 AFTER_RELEASE_S = 5.0
 COLUMNS = ["shot_id", "label", "labeled_at"]
+
+# mode: (sample file, labels file, sound off)
+MODES = {
+    "first": (None, MAKE_MISS_PATH, False),
+    "check_a": (CHECK_A_SAMPLE_PATH, CHECK_A_PATH, False),
+    "check_b": (CHECK_B_SAMPLE_PATH, CHECK_B_PATH, True),
+}
 
 
 def shot_id(video_file, start_frame):
@@ -19,14 +28,24 @@ def shot_id(video_file, start_frame):
 def shots_to_label(releases):
     shots = releases[releases["release_ms"].notna()]
     shots = shots.sort_values(["video_file", "start_ms"]).reset_index(drop=True)
-    ids = [shot_id(v,f) for v, f in zip(shots["video_file"], shots["start_frame"])]
+    ids = [shot_id(v, f) for v, f in zip(shots["video_file"], shots["start_frame"])]
     return shots.assign(shot_id=ids)
+
+def in_sample_order(shots, sample):
+    ordered = sample[["shot_id"]].merge(shots, on="shot_id", how="left")
+    if ordered["video_file"].isna().any():
+        raise ValueError("Sample has shots that are not in releases")
+    return ordered
+
+def shots_for_mode(shots, sample):
+    if sample is None:
+        return shots
+    return in_sample_order(shots, sample)
 
 def read_label_rows(path):
     if path.exists():
         return pd.read_csv(path)
     return pd.DataFrame(columns=COLUMNS)
-
 
 def read_labels(path):
     return read_label_rows(path).drop_duplicates("shot_id", keep="last")
@@ -56,7 +75,7 @@ def clip(shot):
         "release_s": shot["release_ms"] / 1000,
     }
 
-def create_app(shots, labels_path, video_paths):
+def create_app(shots, labels_path, video_paths, muted=False):
     app = Flask(__name__)
     ids = set(shots["shot_id"])
 
@@ -64,7 +83,7 @@ def create_app(shots, labels_path, video_paths):
         todo = remaining(shots, read_labels(labels_path))
         if todo.empty:
             return jsonify(done=True)
-        return jsonify(done=False, left=len(todo), total=len(shots), **clip(todo.iloc[0]))
+        return jsonify(done=False, left=len(todo), total=len(shots), muted=muted, **clip(todo.iloc[0]))
 
     @app.get("/")
     def page():
@@ -97,7 +116,10 @@ def create_app(shots, labels_path, video_paths):
 
 
 if __name__ == "__main__":
-    shots = shots_to_label(pd.read_csv(RELEASES_PATH))
+    mode = sys.argv[1] if len(sys.argv) > 1 else "first"
+    sample_path, labels_path, muted = MODES[mode]
+    sample = pd.read_csv(sample_path) if sample_path else None
+    shots = shots_for_mode(shots_to_label(pd.read_csv(RELEASES_PATH)), sample)
     video_paths = {v: find_video(v, VIDEO_DIR) for v in shots["video_file"].unique()}
-    print("Open http://127.0.0.1:5000")
-    create_app(shots, MAKE_MISS_PATH, video_paths).run(port=5000)
+    print(f"Mode {mode}: open http://127.0.0.1:5000")
+    create_app(shots, labels_path, video_paths, muted).run(port=5000)
