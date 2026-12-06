@@ -15,11 +15,11 @@
 - [x] Release detection: 67/67 within 2 frames of manual labels, rebounds and gestures rejected
 - [x] Fine-tuned yolo26n: same release accuracy as yolo26m, 4.4x faster on CPU
 - [x] Release for all shots: 2033 found, 36/36 unseen shots within 2 frames in a blind check
+- [x] Nov 26: Knee window check (16 shots per shooter, no labels), then freeze the analysis plan (git tag prereg-v1)
+- [x] Nov 27-Dec 2: Labeling tool: plays each shot with sound, muted mode; made / missed / not a shot / can't tell
+- [x] Nov 27-Dec 2: Make/miss labels for all sessions, in sittings of at most ~400 shots
 
 ## Next (January release)
-- [ ] Nov 26: Knee window check (16 shots per shooter, no labels), then freeze the analysis plan (git tag prereg-v1)
-- [ ] Nov 27-Dec 2: Labeling tool: plays each shot with sound, muted mode; made / missed / not a shot / can't tell
-- [ ] Nov 27-Dec 2: Make/miss labels for all sessions, in sittings of at most ~400 shots
 - [ ] Dec 2-3: Label checks: 10% relabeled with sound, 100 shots relabeled muted, both blind
 - [ ] Dec 3-9: Features: even time grid, smoothing, release interpolation, reliability (timing, stance jitter), camera angle check, shot table
 - [ ] Dec 10-Jan 5: Analyses A1-A5 (see analysis_plan.md)

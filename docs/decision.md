@@ -147,3 +147,10 @@ outcome; corrected to not_a_shot. Clips now run 5 s after release (was 3 s:
 the word often came later).
 On 28 Nov an undo rewrote the file without those 3 first labels; restored from
 commit ced8546, and undo now removes only the last raw row.
+- **Label checks:** first labels finished on 5 Dec; both checks on 6 Dec, more
+  than 24 hours later, on samples drawn in code before labeling (seed 0, 360
+  earlier-used shots excluded). Check (a), 203 shots with sound, stratified by
+  session and shooter: 203/203 agree. Check (b), 100 other shots (50 per
+  shooter) with the sound off: 100/100 agree. No disagreements to review, no
+  "can't tell" labels, 6 "not a shot". Upper 95% bound on the error rate:
+  about 1.9% (a), 3.7% (b), 1.3% combined.
