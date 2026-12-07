@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from swish_or_brick.features import at_release, joint_angles, knee_bend, lean, value_at
+from swish_or_brick.features import at_release, has_gap, joint_angles, knee_bend, lean, torso_length, value_at, wrist_speed
 
 def test_value_at_interpolates_between_grid_points():
     assert value_at(np.array([0.0, 10.0]), np.array([100.0, 120.0]), 2.5) == pytest.approx(105.0)
@@ -72,3 +72,36 @@ def test_knee_bend_is_missing_with_a_gap_in_the_window_only():
     assert knee_bend(T, knee, START, RELEASE) == pytest.approx((120.0, 900.0))
     knee[50] = np.nan
     assert np.isnan(knee_bend(T, knee, START, RELEASE)).all()
+
+def test_torso_length_is_the_median_of_visible_frames():
+    frames = pd.DataFrame({
+        "right_shoulder_x": [0.0, 0.0, 0.0, 0.0], "right_shoulder_y": [0.0, 0.0, 0.0, 0.0],
+        "right_shoulder_v": [0.9, 0.9, 0.9, 0.9],
+        "right_hip_x": [0.0, 0.0, 0.0, 0.0], "right_hip_y": [100.0, 102.0, 98.0, 500.0],
+        "right_hip_v": [0.9, 0.9, 0.9, 0.1],
+    })
+    assert torso_length(frames) == pytest.approx(100.0)
+
+
+def test_has_gap_looks_only_inside_the_window():
+    t = np.array([0.0, 10.0, 20.0, 30.0])
+    v = np.array([np.nan, 1.0, 2.0, 3.0])
+    assert not has_gap(t, v, 10.0, 30.0)
+    assert has_gap(t, v, 0.0, 30.0)
+
+
+def wrist_moving(speed_px_per_s, n=40):
+    t = np.arange(n) * 10.0
+    return pd.DataFrame({"t_ms": t, "right_wrist_x": speed_px_per_s * 0.6 * t / 1000,
+                         "right_wrist_y": -speed_px_per_s * 0.8 * t / 1000})
+
+
+def test_wrist_speed_in_torso_lengths_per_second():
+    sig = wrist_moving(500.0)
+    assert wrist_speed(sig, release_ms=305.0, torso=100.0) == pytest.approx(5.0)
+
+
+def test_wrist_speed_is_missing_with_a_gap_in_the_last_100_ms():
+    sig = wrist_moving(500.0)
+    sig.loc[25, "right_wrist_x"] = np.nan
+    assert np.isnan(wrist_speed(sig, release_ms=305.0, torso=100.0))
