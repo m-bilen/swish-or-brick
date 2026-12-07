@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from swish_or_brick.features import (at_release, ball_y_at, has_gap, joint_angles, knee_bend, lean, release_height,
-                                     torso_length, value_at, wrist_speed)
+from swish_or_brick.features import (at_release, ball_y_at, has_gap, joint_angles, knee_bend, landmark_columns, lean,
+                                     release_height, shot_features, torso_length, torso_lengths, value_at, wrist_speed)
 
 def test_value_at_interpolates_between_grid_points():
     assert value_at(np.array([0.0, 10.0]), np.array([100.0, 120.0]), 2.5) == pytest.approx(105.0)
@@ -129,3 +129,42 @@ def test_release_height_in_torso_lengths_above_the_ankle():
     sig = pd.DataFrame({"t_ms": [0.0, 20.0, 40.0], "right_ankle_y": [400.0, 400.0, 400.0]})
     ball = pd.DataFrame({"t_ms": [0.0, 16.7, 33.3], "ball_y": [200.0, 200.0, 50.0], "conf": [0.8, 0.8, 0.1]})
     assert release_height(sig, ball, 20.0, 60, torso=100.0) == pytest.approx(2.0)
+
+POSE = {
+    "right_shoulder": (0.0, 0.0), "right_elbow": (10.0, 0.0), "right_wrist": (10.0, -10.0),
+    "right_index": (10.0, -12.0), "right_hip": (0.0, 100.0), "right_knee": (0.0, 150.0), "right_ankle": (0.0, 200.0),
+}
+
+
+def still_pose(n=200, fps=60):
+    t = np.arange(n) * 1000 / fps
+    data = {"frame": np.arange(n), "t_ms": t}
+    for name, (x, y) in POSE.items():
+        data |= {f"{name}_x": np.full(n, x), f"{name}_y": np.full(n, y), f"{name}_v": np.full(n, 0.9)}
+    return pd.DataFrame(data)
+
+
+def test_torso_lengths_join_both_parts_of_a_session():
+    a, b = still_pose(), still_pose()
+    a.loc[a["frame"] >= 100, "right_hip_y"] = 200.0
+    b["right_hip_y"] = 300.0
+    sessions = pd.DataFrame({"session_id": ["S1", "S1", "S1"], "shooter": ["me", "dad", "dad"],
+                             "video_file": ["a.mp4", "a.mp4", "b.mp4"],
+                             "start_frame": [0, 100, 0], "end_frame": [100, 200, 100]})
+    torsos = torso_lengths(sessions, {"a.mp4": a, "b.mp4": b})
+    assert torsos[("S1", "me")] == pytest.approx(100.0)
+    assert torsos[("S1", "dad")] == pytest.approx(250.0)
+
+
+def test_shot_features_of_a_still_pose():
+    landmarks = still_pose()
+    ball = pd.DataFrame({"t_ms": [2500.0, 2516.7], "ball_y": [-50.0, -50.0], "conf": [0.9, 0.9]})
+    values = shot_features(landmarks[landmark_columns()], ball, start_ms=2400.0, release_ms=2510.0, fps=60, torso=100.0)
+    assert list(values) == ["elbow", "upper_arm", "knee_bend", "trunk_lean", "release_height", "wrist_speed",
+                            "knee_to_release_ms"]
+    assert values["elbow"] == pytest.approx(90.0)
+    assert values["upper_arm"] == pytest.approx(90.0)
+    assert values["knee_bend"] == pytest.approx(180.0)
+    assert values["trunk_lean"] == pytest.approx(0.0)
+    assert values["release_height"] == pytest.approx(2.5)
+    assert values["wrist_speed"] == pytest.approx(0.0)

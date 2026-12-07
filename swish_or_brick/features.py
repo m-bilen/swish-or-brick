@@ -2,13 +2,14 @@ import numpy as np
 import pandas as pd
 
 from swish_or_brick.geometry import angle
-from swish_or_brick.signals import KNEE_WINDOW_MS, visible_xy
+from swish_or_brick.signals import KNEE_WINDOW_MS, LANDMARKS, shot_frames, shot_signals, visible_xy
 from swish_or_brick.ball import MIN_CONF
 
 WRIST_WINDOW_MS = 100
 BASKET_SIDE = 1
 KNEE_DROP_DEG = 5
 AT_RELEASE = ["elbow", "upper_arm", "trunk_lean"]
+FEATURES = ["elbow", "upper_arm", "knee_bend", "trunk_lean", "release_height", "wrist_speed", "knee_to_release_ms"]
 
 def xy(sig, name):
     return sig[[f"{name}_x", f"{name}_y"]].to_numpy()
@@ -90,3 +91,28 @@ def release_height(sig, ball, release_ms, fps, torso, min_conf=MIN_CONF):
     seen = ball[ball["conf"] >= min_conf].sort_values("t_ms")
     ball_y = ball_y_at(seen["t_ms"].to_numpy(), seen["ball_y"].to_numpy(), release_ms, 1000 / fps)
     return float((ankle_y - ball_y) / torso)
+
+def landmark_columns(names=LANDMARKS):
+    return ["frame", "t_ms"] + [f"{n}_{a}" for n in names for a in "xyv"]   
+
+def shooter_frames(landmarks, start_frame, end_frame):
+    return landmarks[(landmarks["frame"] >= start_frame) & (landmarks["frame"] < end_frame)]
+
+def torso_lengths(sessions, landmarks):
+    parts = {}
+    for row in sessions.itertuples():
+        frames = shooter_frames(landmarks[row.video_file], row.start_frame, row.end_frame)
+        parts.setdefault((row.session_id, row.shooter), []).append(frames)
+    return {key: torso_length(pd.concat(frames)) for key, frames in parts.items()}
+
+def shot_features(landmarks, ball, start_ms, release_ms, fps, torso):
+    sig = shot_signals(shot_frames(landmarks, start_ms, release_ms), fps)
+    angles = joint_angles(sig)
+    knee, knee_ms = knee_bend(angles["t_ms"].to_numpy(), angles["knee"].to_numpy(), start_ms, release_ms)
+    values = at_release(angles, release_ms) | {
+        "knee_bend": knee,
+        "release_height": release_height(sig, ball, release_ms, fps, torso),
+        "wrist_speed": wrist_speed(sig, release_ms, torso),
+        "knee_to_release_ms": knee_ms,
+    }
+    return {name: values[name] for name in FEATURES}
