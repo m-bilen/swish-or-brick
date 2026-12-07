@@ -2,8 +2,9 @@ import numpy as np
 import pandas as pd
 
 from swish_or_brick.geometry import angle
-from swish_or_brick.signals import KNEE_WINDOW_MS
+from swish_or_brick.signals import KNEE_WINDOW_MS, visible_xy
 
+WRIST_WINDOW_MS = 100
 BASKET_SIDE = 1
 KNEE_DROP_DEG = 5
 AT_RELEASE = ["elbow", "upper_arm", "trunk_lean"]
@@ -51,3 +52,22 @@ def knee_bend(t_ms, knee, start_ms, release_ms):
         window = np.flatnonzero(in_window)
         i = window[np.argmin(knee[window])]
     return float(knee[i]), float(release_ms - t_ms[i])
+
+def torso_length(frames):
+    shoulder = np.column_stack(visible_xy(frames, "right_shoulder"))
+    hip = np.column_stack(visible_xy(frames, "right_hip"))
+    return float(np.nanmedian(np.linalg.norm(shoulder - hip, axis=1)))
+
+def has_gap(t_ms, values, t0, t1):
+    inside = (t_ms >= t0) & (t_ms <= t1)
+    return bool(np.isnan(values[inside]).any())
+
+def wrist_speed(sig, release_ms, torso, window_ms=WRIST_WINDOW_MS):
+    t = sig["t_ms"].to_numpy()
+    wrist = xy(sig, "right_wrist")
+    start = release_ms - window_ms
+    if has_gap(t, wrist[:, 0], start, release_ms) or has_gap(t, wrist[:, 1], start, release_ms):
+        return np.nan
+    dx = value_at(t, wrist[:, 0], release_ms) - value_at(t, wrist[:, 0], start)
+    dy = value_at(t, wrist[:, 1], release_ms) - value_at(t, wrist[:, 1], start)
+    return float(np.hypot(dx, dy) / (window_ms / 1000) / torso)
