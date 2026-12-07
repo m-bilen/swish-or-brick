@@ -300,3 +300,14 @@ in the training set; 36/36 of the rest within 2 frames (decision.md).
   with no correction, the shot gets a "conflict" label, is reviewed frame by
   frame after first labeling, then labeled made or missed. The number of
   conflicts is reported as wrong words said at recording time.
+ - 2026-12-07, after features were computed, before any feature was compared
+  with a label: the knee features (3, 7) are missing for 168 shots, 160 of
+  them the father's (S04: 92 of 97, S08: 42, S03: 17). MediaPipe's visibility
+  for the father's right knee drops below 0.5 during the bend (median 24% of
+  knee-window frames in S04, 0% for Mehmet in the same video); the ankles are
+  in frame and the ball does not cover the knee. The primary analyses stay as
+  written. Added, as secondary: (1) A2a also run with the 5 other features on
+  all of the father's shots. (2) The plan did not say how mean |z| in A4
+  handles a missing feature: the A1a rule applies (shots with any missing
+  feature are left out, count reported), and A4 is also run with mean |z|
+  over the 5 other features on all shots.
