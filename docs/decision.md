@@ -154,3 +154,11 @@ commit ced8546, and undo now removes only the last raw row.
   shooter) with the sound off: 100/100 agree. No disagreements to review, no
   "can't tell" labels, 6 "not a shot". Upper 95% bound on the error rate:
   about 1.9% (a), 3.7% (b), 1.3% combined.
+- **Missing knee features:** knee bend and knee-to-release are missing for 168
+  shots (160 father's), because MediaPipe does not trust the father's right
+  knee during the bend, most in S04. Checked from missing counts and
+  visibility only, no labels. Filling the gap would invent the dip, and a
+  lower visibility cut only for the knee would be a change made after seeing
+  the data, so the primary analyses keep the plan's rule. A2a and A4 also run
+  with the 5 non-knee features on all shots, to show whether leaving these
+  shots out changes the answer. Recorded in the plan's Deviations.
