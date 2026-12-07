@@ -3,6 +3,7 @@ import pandas as pd
 
 from swish_or_brick.geometry import angle
 from swish_or_brick.signals import KNEE_WINDOW_MS, visible_xy
+from swish_or_brick.ball import MIN_CONF
 
 WRIST_WINDOW_MS = 100
 BASKET_SIDE = 1
@@ -71,3 +72,21 @@ def wrist_speed(sig, release_ms, torso, window_ms=WRIST_WINDOW_MS):
     dx = value_at(t, wrist[:, 0], release_ms) - value_at(t, wrist[:, 0], start)
     dy = value_at(t, wrist[:, 1], release_ms) - value_at(t, wrist[:, 1], start)
     return float(np.hypot(dx, dy) / (window_ms / 1000) / torso)
+
+def ball_y_at(t_ms, y, release_ms, frame_ms):
+    before = (t_ms <= release_ms) & (t_ms >= release_ms - frame_ms)
+    after = (t_ms > release_ms) & (t_ms <= release_ms + frame_ms)
+    if before.any() and after.any():
+        i, j = np.flatnonzero(before)[-1], np.flatnonzero(after)[0]
+        return value_at(t_ms[[i, j]], y[[i, j]], release_ms)
+    near = np.flatnonzero(before | after)
+    if len(near) == 0:
+        return np.nan
+    k = near[np.argmin(np.abs(t_ms[near] - release_ms))]
+    return float(y[k])
+
+def release_height(sig, ball, release_ms, fps, torso, min_conf=MIN_CONF):
+    ankle_y = value_at(sig["t_ms"].to_numpy(), sig["right_ankle_y"].to_numpy(), release_ms)
+    seen = ball[ball["conf"] >= min_conf].sort_values("t_ms")
+    ball_y = ball_y_at(seen["t_ms"].to_numpy(), seen["ball_y"].to_numpy(), release_ms, 1000 / fps)
+    return float((ankle_y - ball_y) / torso)
