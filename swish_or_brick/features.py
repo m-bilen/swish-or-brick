@@ -116,3 +116,44 @@ def shot_features(landmarks, ball, start_ms, release_ms, fps, torso):
         "knee_to_release_ms": knee_ms,
     }
     return {name: values[name] for name in FEATURES}
+
+def video_fps(sessions):
+    return dict(zip(sessions["video_file"], sessions["fps"]))
+
+def all_features(shots, landmarks, balls, fps, torsos):
+    rows = []
+    for shot in shots.itertuples():
+        ball = balls[shot.video_file]
+        ball = ball[ball["start_frame"] == shot.start_frame]
+        values = shot_features(landmarks[shot.video_file], ball, shot.start_ms, shot.release_ms,
+                               fps[shot.video_file], torsos[(shot.session_id, shot.shooter)])
+        rows.append({"shot_id": shot.shot_id} | values)
+    return pd.DataFrame(rows)
+
+
+def missing_counts(features, shots):
+    keyed = features.merge(shots[["shot_id", "session_id", "shooter"]], on="shot_id")
+    return keyed[FEATURES].isna().groupby([keyed["session_id"], keyed["shooter"]]).sum()
+
+
+if __name__ == "__main__":
+    import sys
+
+    from swish_or_brick.ball_all import part_path
+    from swish_or_brick.config import FEATURES_PATH, RELEASES_PATH, SESSIONS_PATH
+    from swish_or_brick.extract import landmarks_path
+    from swish_or_brick.labeler import shots_to_label
+
+    shots = shots_to_label(pd.read_csv(RELEASES_PATH))
+    trial = len(sys.argv) > 1
+    if trial:
+        shots = shots.head(int(sys.argv[1]))
+    sessions = pd.read_csv(SESSIONS_PATH)
+    videos = sessions["video_file"].unique()
+    landmarks = {v: pd.read_parquet(landmarks_path(v), columns=landmark_columns()) for v in videos}
+    balls = {v: pd.read_parquet(part_path(v)) for v in videos}
+    features = all_features(shots, landmarks, balls, video_fps(sessions), torso_lengths(sessions, landmarks))
+    if not trial:
+        features.to_csv(FEATURES_PATH, index=False)
+    print(features.head().to_string())
+    print(missing_counts(features, shots).to_string())

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from swish_or_brick.features import (at_release, ball_y_at, has_gap, joint_angles, knee_bend, landmark_columns, lean,
+from swish_or_brick.features import (FEATURES, all_features, missing_counts, at_release, ball_y_at, has_gap, joint_angles, knee_bend, landmark_columns, lean,
                                      release_height, shot_features, torso_length, torso_lengths, value_at, wrist_speed)
 
 def test_value_at_interpolates_between_grid_points():
@@ -168,3 +168,22 @@ def test_shot_features_of_a_still_pose():
     assert values["trunk_lean"] == pytest.approx(0.0)
     assert values["release_height"] == pytest.approx(2.5)
     assert values["wrist_speed"] == pytest.approx(0.0)
+
+
+def test_all_features_uses_only_the_ball_of_that_shot():
+    shots = pd.DataFrame({"shot_id": ["a.mp4:1"], "video_file": ["a.mp4"], "start_frame": [1], "session_id": ["S1"],
+                          "shooter": ["me"], "start_ms": [2400.0], "release_ms": [2510.0]})
+    ball = pd.DataFrame({"start_frame": [1, 1, 9], "t_ms": [2500.0, 2516.7, 2505.0],
+                         "ball_y": [-50.0, -50.0, -900.0], "conf": [0.9, 0.9, 0.9]})
+    features = all_features(shots, {"a.mp4": still_pose()[landmark_columns()]}, {"a.mp4": ball},
+                            {"a.mp4": 60}, {("S1", "me"): 100.0})
+    assert features.columns.tolist() == ["shot_id"] + FEATURES
+    assert features["release_height"].iloc[0] == pytest.approx(2.5)
+
+
+def test_missing_counts_per_session_and_shooter():
+    features = pd.DataFrame({"shot_id": ["x", "y", "z"]} | {name: [1.0, np.nan, np.nan] for name in FEATURES})
+    shots = pd.DataFrame({"shot_id": ["x", "y", "z"], "session_id": ["S1", "S1", "S2"], "shooter": ["me", "me", "me"]})
+    counts = missing_counts(features, shots)
+    assert counts.loc[("S1", "me"), "elbow"] == 1
+    assert counts.loc[("S2", "me"), "knee_bend"] == 1

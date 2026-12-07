@@ -32,4 +32,5 @@ CHECK_A_PATH = DATA_DIR / "label_check_a.csv"
 CHECK_B_PATH = DATA_DIR / "label_check_b.csv"
 AUDIT_PATH = DATA_DIR / "audit_shots.csv"
 BLIND_CHECK_PATH = DATA_DIR / "release_check_blind.csv"
+FEATURES_PATH = DATA_DIR / "features.csv"
 
