@@ -162,3 +162,13 @@ commit ced8546, and undo now removes only the last raw row.
   the data, so the primary analyses keep the plan's rule. A2a and A4 also run
   with the 5 non-knee features on all shots, to show whether leaving these
   shots out changes the answer. Recorded in the plan's Deviations.
+- **Power with real numbers:** 1,012 shots for Mehmet (47.4% made), 1,015 for
+  the father (56.7%). Smallest effect found 80% of the time, from the same
+  normal approximation as the plan: best bin vs the rest 9.8 / 9.7 points
+  (12.9 / 12.8 with Holm), hot hand 8.8 points for each, consistency 3.1
+  points per 1 SD of mean |z| for both together. Close to the plan's guesses.
+  The real tests (held-out sessions, block shuffles) are a bit more cautious,
+  so these are lower bounds. Uses counts and make rates only, no features.
+  These will be replaced by a simulation through the real A1a and A1b code
+  (real features, made-up outcomes with a planted effect) once that code
+  exists.
