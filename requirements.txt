@@ -18,3 +18,5 @@ ultralytics==8.4.216
 
 # Tests
 pytest==9.2.0
+
+scikit-learn==1.9.1

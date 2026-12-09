@@ -172,3 +172,7 @@ commit ced8546, and undo now removes only the last raw row.
   These will be replaced by a simulation through the real A1a and A1b code
   (real features, made-up outcomes with a planted effect) once that code
   exists.
+- **AUC in a session with one outcome:** AUC is undefined when every shot of a
+  held-out session went in (or every one missed); such a session is left out
+  of the weighted mean. Only likely for the father's S04 in A2a, where 5 shots
+  have all 7 features.
