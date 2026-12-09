@@ -51,3 +51,11 @@ def power_table(table):
     rows.append({"shooter": "both", "shots": len(shots), "make_rate": shots["made"].mean(),
                  "consistency": mde_slope(shots["made"].mean(), len(shots))})
     return pd.DataFrame(rows)
+
+if __name__ == "__main__":
+    from swish_or_brick.config import TABLE_PATH
+
+    result = power_table(pd.read_csv(TABLE_PATH))
+    points = ["make_rate", "best_bin", "best_bin_holm", "hot_hand", "consistency"]
+    result[points] = (result[points] * 100).round(1)
+    print(result.to_string(index=False))
