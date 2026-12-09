@@ -215,3 +215,14 @@ commit ced8546, and undo now removes only the last raw row.
   on training sessions and the spread of make rates and angles between
   sessions cost the rest. A null result therefore rules out only large
   single-feature range effects.
+- **Shots-needed simulation design (written before running it):** A1b only,
+  elbow, same made-up outcomes as the power simulation. Each session's real
+  shots are repeated m = 1, 2, 4, 8 times (about 1,000 to 8,000 shots per
+  shooter), with new made-up outcomes for every copy; copies keep their
+  session, so a held-out session leaves with all its copies and no feature
+  value leaks into training. Meaning: the same 8 days with m times more shots
+  each; more days would add variety between sessions, so this is an
+  approximation. For each m: cutoffs (95th and 99.29th percentile) from 5000
+  fresh d = 0 sets; power at d = 5, 10, 15, 20 points from 200 sets each.
+  Reported: shots per shooter at which power reaches 80% for 10 and for 20
+  points, alone and with Holm. Seed 0.
