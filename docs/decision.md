@@ -176,3 +176,16 @@ commit ced8546, and undo now removes only the last raw row.
   held-out session went in (or every one missed); such a session is left out
   of the weighted mean. Only likely for the father's S04 in A2a, where 5 shots
   have all 7 features.
+- **Power simulation design (written before running it):** real table,
+  features, sessions, shot numbers and missing values; real make/miss labels
+  are not used. Made-up outcomes start from each shooter's real make rate in
+  each session, so good and bad days stay as they were (uses make rates
+  only, no features). The top fifth of each shooter's shots by elbow angle
+  get +d points, the rest of that session are lowered so its make rate stays
+  the same. d = 0 (1000 data sets) and 4, 8, 12, 16, 20 points (200 each).
+  Cutoffs computed once from block shuffles of d = 0 data (a fixed-cutoff
+  shortcut; shuffling every data set would take about 9 hours): A1a at the
+  95th percentile from 5000 shuffles; A1b at the 95th and the 99.29th
+  (Holm's strictest step, 0.05 / 7) from 20,000. Power is the share of data
+  sets above the cutoff; the smallest effect is where it reaches 80%, by
+  linear interpolation. d = 0 must give about 5%, as a check. Seed 0.
