@@ -189,3 +189,14 @@ commit ced8546, and undo now removes only the last raw row.
   (Holm's strictest step, 0.05 / 7) from 20,000. Power is the share of data
   sets above the cutoff; the smallest effect is where it reaches 80%, by
   linear interpolation. d = 0 must give about 5%, as a check. Seed 0.
+- **Power simulation, revised (9 Dec, before any real result):** the d = 0
+  check failed: 26% instead of about 5%, for both shooters. A cutoff from
+  shuffling one data set is too low: the chance link between features and
+  blocks in that one set stays in every shuffle, so the shuffles show only
+  part of the chance spread (one set's shuffles: mean -0.020, SD 0.024;
+  fresh sets: mean -0.004, SD 0.031). The real test is not affected, because
+  it compares the real data with its own shuffles. New design: cutoffs from
+  fresh d = 0 data sets (A1a: 95th percentile of 2000; A1b: 95th and 99.29th
+  of 20,000); power from 200 fresh sets per d as before. Added check of the
+  real block test: 100 fresh d = 0 sets, each with its own 100 shuffles; the
+  share with p <= 0.05 should be about 5%. Seed 0.
