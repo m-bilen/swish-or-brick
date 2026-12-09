@@ -34,4 +34,5 @@ AUDIT_PATH = DATA_DIR / "audit_shots.csv"
 BLIND_CHECK_PATH = DATA_DIR / "release_check_blind.csv"
 FEATURES_PATH = DATA_DIR / "features.csv"
 TABLE_PATH = DATA_DIR / "shots_table.csv"
+SIMULATION_PATH = DATA_DIR / "power_simulation.csv"
 
