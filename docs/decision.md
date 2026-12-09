@@ -200,3 +200,18 @@ commit ced8546, and undo now removes only the last raw row.
   of 20,000); power from 200 fresh sets per d as before. Added check of the
   real block test: 100 fresh d = 0 sets, each with its own 100 shuffles; the
   share with p <= 0.05 should be about 5%. Seed 0.
+- **A1b tie rule detail:** when two best bins are equally close to the
+  middle bin (2nd and 4th), the lower one is chosen. The plan says "closer to
+  the median" and does not cover this case.
+- **Power simulation results (9 Dec, before any real result):** both checks
+  passed. Made-up data with no effect: A1a above its cutoff in 6.4% / 5.3%
+  of sets (Mehmet / father), A1b in 6.2% / 6.8% (6.8% re-checked on 10,000
+  more sets: 4.9%); the real block test gave p <= 0.05 in 5% / 4% (A1a) and
+  3% / 6% (A1b) of 100 sets. Power for a +20 point top-fifth effect in one
+  feature: A1a 20% / 27%; A1b 71% / 56% alone, 42% / 26% with Holm. 80% is
+  not reached by 20 points in any test, so the smallest effect these tests
+  find reliably is above 20 points. The formula's 10 points assumed the best
+  bin is known in advance and that sessions do not differ; choosing the bin
+  on training sessions and the spread of make rates and angles between
+  sessions cost the rest. A null result therefore rules out only large
+  single-feature range effects.

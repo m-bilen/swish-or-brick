@@ -1,10 +1,13 @@
 import numpy as np
 import pandas as pd
 
+from swish_or_brick.best_range import range_gain
 from swish_or_brick.evaluate import SEED, auc_gain, block_test
 
 EFFECTS = [0, 4, 8, 12, 16, 20]
 CUTOFF_SETS = 2000
+A1B_CUTOFF_SETS = 20_000
+HOLM_LEVEL = 1 - 0.05 / 7
 SETS_NULL = 1000
 SETS = 200
 CHECK_SETS = 100
@@ -36,6 +39,11 @@ def smallest_effect(effects, rates, target=TARGET):
             return effects[i - 1] + share * (effects[i] - effects[i - 1])
     return np.nan
 
+def block_false_positives(statistic, p0, groups, n_sets=CHECK_SETS, n_shuffles=CHECK_SHUFFLES, seed=SEED):
+    rng = np.random.default_rng(seed)
+    p_values = [block_test(statistic, draw(p0, rng), groups, n=n_shuffles, seed=k)[1] for k in range(n_sets)]
+    return float(np.mean(np.array(p_values) <= 0.05))
+
 def simulate_a1a(data, n_cutoff=CUTOFF_SETS, n_null=SETS_NULL, n_sets=SETS, seed=SEED):
     rng = np.random.default_rng(seed)
     top = top_fifth(data["x"][:, 0])
@@ -50,36 +58,70 @@ def simulate_a1a(data, n_cutoff=CUTOFF_SETS, n_null=SETS_NULL, n_sets=SETS, seed
     return pd.DataFrame(rows), cutoff
 
 def false_positive_rate(data, n_sets=CHECK_SETS, n_shuffles=CHECK_SHUFFLES, seed=SEED):
-    rng = np.random.default_rng(seed)
     top = top_fifth(data["x"][:, 0])
     p0 = planted_probability(data["sessions"], data["made"], top, 0)
-    statistic = lambda made: auc_gain(data, made)
-    p_values = [block_test(statistic, draw(p0, rng), data["groups"], n=n_shuffles, seed=k)[1] for k in range(n_sets)]
-    return float(np.mean(np.array(p_values) <= 0.05))
+    return block_false_positives(lambda made: auc_gain(data, made), p0, data["groups"], n_sets, n_shuffles, seed)
+
+def simulate_a1b(data, n_cutoff=A1B_CUTOFF_SETS, n_null=SETS_NULL, n_sets=SETS, seed=SEED):
+    rng = np.random.default_rng(seed)
+    top = top_fifth(data["values"])
+    statistic = lambda made: range_gain(data, made)
+    p0 = planted_probability(data["sessions"], data["made"], top, 0)
+    null = [statistic(draw(p0, rng)) for _ in range(n_cutoff)]
+    cutoff, holm_cutoff = (float(c) for c in np.quantile(null, [0.95, HOLM_LEVEL]))
+    rows = []
+    for d in EFFECTS:
+        p = planted_probability(data["sessions"], data["made"], top, d / 100)
+        sets = n_null if d == 0 else n_sets
+        gains = np.array([statistic(draw(p, rng)) for _ in range(sets)])
+        rows.append({"d": d, "sets": sets, "power": float(np.mean(gains > cutoff)),
+                     "power_holm": float(np.mean(gains > holm_cutoff))})
+    false_positives = block_false_positives(statistic, p0, data["groups"], seed=seed)
+    return pd.DataFrame(rows), cutoff, holm_cutoff, false_positives
+
+
+def run_a1a(table, shooter, trial):
+    from swish_or_brick.evaluate import model_data
+    from swish_or_brick.features import FEATURES
+
+    sizes = {"n_cutoff": trial, "n_null": trial, "n_sets": trial} if trial else {}
+    checks = {"n_sets": trial, "n_shuffles": trial} if trial else {}
+    data = model_data(table, shooter, FEATURES)
+    result, cutoff = simulate_a1a(data, **sizes)
+    false_positives = false_positive_rate(data, **checks)
+    mde = smallest_effect(result["d"].tolist(), result["power"].tolist())
+    print(f"{shooter} A1a: cutoff {cutoff:.4f}, smallest effect {mde:.1f} points, "
+          f"block test false positives {false_positives:.2f}")
+    return result.assign(shooter=shooter, test="A1a", cutoff=cutoff, false_positives=false_positives)
+
+def run_a1b(table, shooter, trial):
+    from swish_or_brick.best_range import range_data
+
+    sizes = {"n_cutoff": trial, "n_null": trial, "n_sets": trial} if trial else {}
+    result, cutoff, holm_cutoff, false_positives = simulate_a1b(range_data(table, shooter, "elbow"), **sizes)
+    mde = smallest_effect(result["d"].tolist(), result["power"].tolist())
+    mde_holm = smallest_effect(result["d"].tolist(), result["power_holm"].tolist())
+    print(f"{shooter} A1b: cutoffs {cutoff:.4f} / {holm_cutoff:.4f}, smallest effect {mde:.1f} points, "
+          f"with Holm {mde_holm:.1f}, block test false positives {false_positives:.2f}")
+    return result.assign(shooter=shooter, test="A1b", cutoff=cutoff, holm_cutoff=holm_cutoff,
+                         false_positives=false_positives)
 
 
 if __name__ == "__main__":
     import sys
     import time
 
-    from swish_or_brick.config import SIMULATION_PATH, TABLE_PATH
-    from swish_or_brick.evaluate import model_data
-    from swish_or_brick.features import FEATURES
+    from swish_or_brick.config import DATA_DIR, TABLE_PATH
 
-    trial = int(sys.argv[1]) if len(sys.argv) > 1 else None
-    power_sizes = {"n_cutoff": trial, "n_null": trial, "n_sets": trial} if trial else {}
-    check_sizes = {"n_sets": trial, "n_shuffles": trial} if trial else {}
+    test = sys.argv[1] if len(sys.argv) > 1 else "a1a"
+    trial = int(sys.argv[2]) if len(sys.argv) > 2 else None
+    run = {"a1a": run_a1a, "a1b": run_a1b}[test]
     table = pd.read_csv(TABLE_PATH)
     results = []
     for shooter in ["mehmet", "father"]:
         start = time.time()
-        data = model_data(table, shooter, FEATURES)
-        result, cutoff = simulate_a1a(data, **power_sizes)
-        false_positives = false_positive_rate(data, **check_sizes)
-        results.append(result.assign(shooter=shooter, test="A1a", cutoff=cutoff, false_positives=false_positives))
-        mde = smallest_effect(result["d"].tolist(), result["power"].tolist())
-        print(f"{shooter} A1a: cutoff {cutoff:.4f}, smallest effect {mde:.1f} points, "
-              f"block test false positives {false_positives:.2f}, {time.time() - start:.0f} s")
-        print(result.to_string(index=False))
+        results.append(run(table, shooter, trial))
+        print(results[-1].drop(columns=["shooter", "test"]).to_string(index=False))
+        print(f"{time.time() - start:.0f} s")
     if not trial:
-        pd.concat(results).to_csv(SIMULATION_PATH, index=False)
+        pd.concat(results).to_csv(DATA_DIR / f"power_simulation_{test}.csv", index=False)
