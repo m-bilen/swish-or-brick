@@ -248,3 +248,11 @@ commit ced8546, and undo now removes only the last raw row.
   (10,000), not corrected, and is labeled secondary. 30 / 60 fps: effect and
   interval only. Direction (exploratory): coefficients of z and z^2 per
   feature, no test.
+- **A5 details (decided before any A5 result):** the shuffle distribution is
+  not centered on 0 (the streak selection bias), so the two-sided p is twice
+  the smaller tail, and the shuffle mean is reported as the bias. Intervals:
+  pairs resampled in 20-shot blocks within each session. The father's S05
+  break: the last shot before it and the first after it form a hot-hand pair
+  (same session, as the plan says), but not a rhythm pair (no wait time
+  across videos). Rhythm: unpenalized logistic regressions; each measure gets
+  a block-shuffle p and an interval.
