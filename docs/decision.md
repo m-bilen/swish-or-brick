@@ -238,3 +238,13 @@ commit ced8546, and undo now removes only the last raw row.
   replacement within each session, 2000 times; the interval is the 2.5th to
   97.5th percentile of AUC(mechanics) - AUC(baseline). A1b: same, with each
   shot's in-bin flag kept fixed. Seed 0.
+- **A4 details (decided before any A4 result):** Mahalanobis distance needs a
+  robust covariance of 7 features per shooter-session; a shooter-session with
+  fewer than 20 complete shots gets no distance (only the father's S04, 4
+  complete shots). Effect per 1 SD: average marginal effect, coefficient x
+  mean p(1 - p) x SD of the measure, from an unpenalized logistic regression
+  (C = inf) with standardized shot number and one term per session and
+  shooter. Every secondary measure gets its own two-sided block-shuffle test
+  (10,000), not corrected, and is labeled secondary. 30 / 60 fps: effect and
+  interval only. Direction (exploratory): coefficients of z and z^2 per
+  feature, no test.
