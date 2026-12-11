@@ -13,6 +13,9 @@ SETS = 200
 CHECK_SETS = 100
 CHECK_SHUFFLES = 100
 TARGET = 0.8
+SCALES = [1, 2, 4, 8]
+NEEDED_EFFECTS = [5, 10, 15, 20]
+NEEDED_CUTOFF_SETS = 5000
 
 
 def top_fifth(values):
@@ -79,6 +82,32 @@ def simulate_a1b(data, n_cutoff=A1B_CUTOFF_SETS, n_null=SETS_NULL, n_sets=SETS, 
     false_positives = block_false_positives(statistic, p0, data["groups"], seed=seed)
     return pd.DataFrame(rows), cutoff, holm_cutoff, false_positives
 
+def repeat_sessions(rows, m):
+    return pd.concat([rows] * m, ignore_index=True)
+
+def simulate_needed(table, shooter, feature="elbow", n_cutoff=NEEDED_CUTOFF_SETS, n_sets=SETS, seed=SEED):
+    from swish_or_brick.best_range import range_data
+
+    rng = np.random.default_rng(seed)
+    rows = []
+    for m in SCALES:
+        data = range_data(repeat_sessions(table, m), shooter, feature)
+        top = top_fifth(data["values"])
+        statistic = lambda made: range_gain(data, made)
+        p0 = planted_probability(data["sessions"], data["made"], top, 0)
+        null = [statistic(draw(p0, rng)) for _ in range(n_cutoff)]
+        cutoff, holm_cutoff = np.quantile(null, [0.95, HOLM_LEVEL])
+        for d in NEEDED_EFFECTS:
+            p = planted_probability(data["sessions"], data["made"], top, d / 100)
+            gains = np.array([statistic(draw(p, rng)) for _ in range(n_sets)])
+            rows.append({"scale": m, "shots": len(data["made"]), "d": d,
+                         "power": float(np.mean(gains > cutoff)), "power_holm": float(np.mean(gains > holm_cutoff))})
+    return pd.DataFrame(rows)
+
+def shots_needed(result, d, column):
+    rows = result[result["d"] == d]
+    return smallest_effect(rows["shots"].tolist(), rows[column].tolist())
+
 
 def run_a1a(table, shooter, trial):
     from swish_or_brick.evaluate import model_data
@@ -106,6 +135,14 @@ def run_a1b(table, shooter, trial):
     return result.assign(shooter=shooter, test="A1b", cutoff=cutoff, holm_cutoff=holm_cutoff,
                          false_positives=false_positives)
 
+def run_needed(table, shooter, trial):
+    sizes = {"n_cutoff": trial, "n_sets": trial} if trial else {}
+    result = simulate_needed(table, shooter, **sizes)
+    for d in [10, 20]:
+        print(f"{shooter}: {d} points needs about {shots_needed(result, d, 'power'):.0f} shots, "
+              f"with Holm {shots_needed(result, d, 'power_holm'):.0f}")
+    return result.assign(shooter=shooter, test="needed")
+
 
 if __name__ == "__main__":
     import sys
@@ -115,7 +152,7 @@ if __name__ == "__main__":
 
     test = sys.argv[1] if len(sys.argv) > 1 else "a1a"
     trial = int(sys.argv[2]) if len(sys.argv) > 2 else None
-    run = {"a1a": run_a1a, "a1b": run_a1b}[test]
+    run = {"a1a": run_a1a, "a1b": run_a1b, "needed": run_needed}[test]
     table = pd.read_csv(TABLE_PATH)
     results = []
     for shooter in ["mehmet", "father"]:

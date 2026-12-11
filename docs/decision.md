@@ -226,3 +226,15 @@ commit ced8546, and undo now removes only the last raw row.
   fresh d = 0 sets; power at d = 5, 10, 15, 20 points from 200 sets each.
   Reported: shots per shooter at which power reaches 80% for 10 and for 20
   points, alone and with Holm. Seed 0.
+- **Shots-needed results:** power reaches 80% for a +20 point top-fifth
+  elbow effect at about 1,300 shots (Mehmet) and 1,800 (father); with Holm
+  over 7 features, 2,500 and 3,300. For +10 points: about 5,000 and 6,700;
+  with Holm 8,000 for Mehmet and not reached by 8,000 for the father. With
+  about 1,000 shots each, only effects near 20 points or more are within
+  reach.
+- **Intervals for A1 and A2 (decided before any real result):** the plan
+  asks for 95% intervals but does not say how for A1. A1a: the held-out
+  predictions are kept fixed and 20-shot blocks are resampled with
+  replacement within each session, 2000 times; the interval is the 2.5th to
+  97.5th percentile of AUC(mechanics) - AUC(baseline). A1b: same, with each
+  shot's in-bin flag kept fixed. Seed 0.
