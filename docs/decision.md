@@ -256,3 +256,14 @@ commit ced8546, and undo now removes only the last raw row.
   (same session, as the plan says), but not a rhythm pair (no wait time
   across videos). Rhythm: unpenalized logistic regressions; each measure gets
   a block-shuffle p and an interval.
+- **A6 details and an exploratory addition (before any A6 result):** trend
+  effect reported as points per 100 shots (average marginal effect of an
+  unpenalized logistic regression with one term per session); interval from
+  20-shot block resampling. Feature shifts: last minus first quarter of each
+  session, averaged over sessions, interval from resampling sessions.
+  Exploratory, added after seeing A5 (Mehmet's shuffle mean was positive,
+  the father's was not): do 20-shot blocks differ in make rate more than
+  chance? Statistic: shot-weighted squared distance of each block's make
+  rate from its session's; one-sided p from shuffling make/miss within each
+  session (10,000). Not in the plan and suggested by the data, so it can
+  only be a lead for later work, never a finding.
