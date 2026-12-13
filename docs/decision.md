@@ -267,3 +267,12 @@ commit ced8546, and undo now removes only the last raw row.
   rate from its session's; one-sided p from shuffling make/miss within each
   session (10,000). Not in the plan and suggested by the data, so it can
   only be a lead for later work, never a finding.
+- **M1 and M2 details (before running them):** M1 uses both models of A1a
+  (logistic and the random forest) with a random 5-fold split of each
+  shooter's shots (seed 0), pooled AUC, next to the held-out-session pooled
+  AUC. M2: launch angle = angle of the line from the first to the third
+  confident ball position after release, in pixels, positive upward and
+  toward the basket. The 80% condition was checked on ball data only: 100% of
+  shots (median 54 degrees). M2 adds it as an 8th feature to A1a with held-out
+  sessions and reports the same within-session AUC gain and pooled AUC. No
+  tests: these show a cost, not a finding.
