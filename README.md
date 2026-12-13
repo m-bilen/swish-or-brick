@@ -154,8 +154,8 @@ features says how unusual the shot was for that day.
 Both of us were filmed together, so differences are taken within each session,
 and the camera angle cancels out.
 
-- **Selçuk bends 16° deeper** (95% CI 13 to 20) and already holds the ball at head height at the bottom of the dip.
-- **Mehmet's ball is still at his chest at that moment**, so his arm does the lifting. He releases higher (+0.29 torso lengths), with a straighter elbow (+7.8°) and a faster wrist (+0.65 torso lengths/s).
+- **Selçuk bends 16° deeper** (95% CI 13 to 20) and at the bottom of the dip already holds the ball above his head.
+- **Mehmet's hands are lower at that moment**, in front of his face with the elbow still pointing down, so his arm does more of the lifting. He releases higher (+0.29 torso lengths), with a straighter elbow (+7.8°) and a faster wrist (+0.65 torso lengths/s).
 - At release the two poses nearly overlap: **different preparation, similar release.**
 - Selçuk makes more shots, but with two people this says nothing about which style is better.
 - The stick figures are each joint's median taken separately, so limb lengths are approximate.
