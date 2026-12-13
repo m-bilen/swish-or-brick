@@ -18,20 +18,30 @@
 - [x] Nov 26: Knee window check (16 shots per shooter, no labels), then freeze the analysis plan (git tag prereg-v1)
 - [x] Nov 27-Dec 2: Labeling tool: plays each shot with sound, muted mode; made / missed / not a shot / can't tell
 - [x] Nov 27-Dec 2: Make/miss labels for all sessions, in sittings of at most ~400 shots
+- [x] Dec 6: Label checks: 203 relabeled with sound, 100 muted, both blind: 303/303 agree
+- [x] Dec 3-9: Features: even time grid, smoothing, release interpolation, shot table
+- [x] Dec 9-10: Power simulation (with a failed check caught and fixed) and shots-needed simulation
+- [x] Dec 11: A1/A2 best form, A4 consistency, A5 hot hand, A6 warm-up and fatigue
+- [x] Dec 13: M1/M2 leakage cost, reliability (stance jitter, timing, camera angle), A3 comparison
+- [x] Dec 13: README figures, demo GIF, pose figure, README
 
-## Next (January release)
-- [ ] Dec 2-3: Label checks: 10% relabeled with sound, 100 shots relabeled muted, both blind
-- [ ] Dec 3-9: Features: even time grid, smoothing, release interpolation, reliability (timing, stance jitter), camera angle check, shot table
-- [ ] Dec 10-Jan 5: Analyses A1-A5 (see analysis_plan.md)
-- [ ] Jan 6-12: Findings, plots, README, demo GIF
+## Next
+- [ ] Study guide: walk through the whole codebase and the analyses
+- [ ] M3 (optional): ball model trained with random frames, to show what it would have hidden
+
+## Part 2: a better data set
+- [ ] More sessions and more shooters
+- [ ] A second camera behind the shooter, for left-right misses
+- [ ] 240 fps, so the release moment is sharper
+- [ ] A controlled experiment (A-B-B-A), so a cause can be tested, not only a correlation
+- [ ] Data set with a DOI (Zenodo)
+- [ ] Write-up as a preprint (SportRxiv)
 
 ## Later
-- [ ] "Try it on your video": one command that finds shots and releases in a new video and writes an HTML consistency report
-- [ ] Experiment (A-B-B-A): only if A1/A2 find a range that holds (analysis_plan.md, section 8)
+- [ ] "Try it on your video": a web demo (Gradio first, React later) that finds shots and releases in a new video and writes a consistency report
 - [ ] Automatic make/miss from ball and rim
 - [ ] FastAPI + SQLite backend
 - [ ] Automatic shooter region with YOLO person detection
 - [ ] Docker image and docker compose for the backend
-- [ ] React results page on GitHub Pages
 - [ ] Wrap pose landmarker and its running mode in a class (when a third use appears)
 - [ ] Audio make/miss model (not needed while every shot is labeled by hand)
