@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 
 from swish_or_brick.demo import (POSE_NAMES, ball_after_release, crop_box, matching_frame, median_pose, nearest_row,
-                                 normalized, pick_demo_shots, pose_points, tags, timeline)
+                                 normalized, pick_demo_shots, pose_points, shared_palette, tags,
+                                 timeline)
 
 
 def test_nearest_row_picks_closest_time():
@@ -56,11 +57,16 @@ def test_crop_box_stays_inside_a_small_frame():
     assert abs((x1 - x0) / (y1 - y0) - 2 / 3) < 0.01
 
 
-def test_tags_show_knee_then_release_for_a_short_time():
-    assert tags(700, 1000, 300, show_ms=200) == ["knee"]
-    assert tags(1050, 1000, 300, show_ms=200) == ["release"]
-    assert tags(1300, 1000, 300, show_ms=200) == []
-    assert tags(1050, 1000, np.nan, show_ms=200) == ["release"]
+def test_tags_show_release_for_a_short_time_only():
+    assert tags(990, 1000, show_ms=200) == []
+    assert tags(1050, 1000, show_ms=200) == ["release"]
+    assert tags(1300, 1000, show_ms=200) == []
+
+
+def test_shared_palette_has_at_most_the_asked_colours():
+    frames = [np.full((4, 4, 3), v, dtype=np.uint8) for v in range(0, 250, 10)]
+    palette = shared_palette(frames, colours=8, samples=5)
+    assert len(palette.getcolors()) <= 8
 
 
 def test_timeline_holds_release_and_end():

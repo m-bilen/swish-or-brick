@@ -66,13 +66,8 @@ def crop_box(roi, points, frame_size, aspect=PANEL[0] / PANEL[1], pad=PAD):
     cy = np.clip((y0 + y1) / 2, h / 2, height - h / 2)
     return int(round(cx - w / 2)), int(round(cy - h / 2)), int(round(cx + w / 2)), int(round(cy + h / 2))
 
-def tags(t_ms, release_ms, knee_ms, show_ms=TAG_MS):
-    active = []
-    if not np.isnan(knee_ms) and -1e-6 <= t_ms - (release_ms - knee_ms) < show_ms:
-        active.append("knee")
-    if -1e-6 <= t_ms - release_ms < show_ms:
-        active.append("release")
-    return active
+def tags(t_ms, release_ms, show_ms=TAG_MS):
+    return ["release"] if -1e-6 <= t_ms - release_ms < show_ms else []
 
 def timeline(knee_dt=None, before_ms=BEFORE_MS, after_ms=AFTER_MS, fps=SOURCE_FPS, knee_hold=KNEE_HOLD,
              release_hold=RELEASE_HOLD, end_hold=END_HOLD):
@@ -219,15 +214,20 @@ def demo_frames(shots, clips):
                 t_ms, active = shot.release_ms - shot.knee_to_release_ms, ["knee"]
             else:
                 t_ms = shot.release_ms + dt
-                active = tags(t_ms, shot.release_ms, shot.knee_to_release_ms)
+                active = tags(t_ms, shot.release_ms)
             frame = int(nearest_row(times, t_ms)["frame"])
             row.append(panel_overlay(panels[frame], shot, active, phase == "end"))
         gap = np.full((PANEL[1], GAP, 3), BACKGROUND, dtype=np.uint8)
         out.append(np.hstack([row[0], gap, row[1]]))
     return out
 
+def shared_palette(frames, colours=128, samples=24):
+    step = max(1, len(frames) // samples)
+    return Image.fromarray(np.vstack(frames[::step])).quantize(colours, method=Image.Quantize.MEDIANCUT)
+
 def save_gif(frames, path, frame_ms=FRAME_MS, colours=128):
-    images = [Image.fromarray(f).quantize(colours, method=Image.Quantize.MEDIANCUT) for f in frames]
+    palette = shared_palette(frames, colours)
+    images = [Image.fromarray(f).quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
     images[0].save(path, save_all=True, append_images=images[1:], duration=frame_ms, loop=0)
 
 def plot_poses(poses, out, theme):
