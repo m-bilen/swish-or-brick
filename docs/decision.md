@@ -276,3 +276,13 @@ commit ced8546, and undo now removes only the last raw row.
   shots (median 54 degrees). M2 adds it as an 8th feature to A1a with held-out
   sessions and reports the same within-session AUC gain and pooled AUC. No
   tests: these show a cost, not a finding.
+- **Reliability details (measured without labels):** still stance = 0.5 to
+  2.5 s of each recording (the first and last half second of the 3 s stance
+  left out), through the same grid and smoothing as the features; jitter =
+  SD of each angle, wrist speed = median over 100 ms steps; the wrist's range
+  in torso lengths is reported to confirm the person stood still. Timing:
+  every feature recomputed with the release 1 frame earlier and 1 frame
+  later; change = mean of the two absolute changes, median over real shots;
+  spread = median over shooter-sessions of the robust SD (1.4826 x MAD);
+  reported per fps with their ratio. Camera check: median left-right
+  shoulder distance over torso length in the still stance, per recording.
